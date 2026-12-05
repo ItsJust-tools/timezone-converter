@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ToolShell, LoadingSkeleton } from '../../src/components/tool-shell/tool-shell';
 import type { ToolConfig, ToolPlugin } from '../../src/types';
 
@@ -120,8 +120,12 @@ describe('ToolShell', () => {
     fireEvent.click(screen.getByLabelText('Keyboard shortcuts'));
 
     expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument();
+    // The overlay is lazy-loaded and attaches its Escape listener in a post-mount
+    // effect, so dispatch the key until the listener is guaranteed to be attached.
+    await waitFor(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument();
+    });
   });
 });
 
